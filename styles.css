@@ -57,6 +57,13 @@ body {
   border-radius: 8px;
   width: 260px;
 }
+#topbar select {
+  background: var(--panel);
+  border: 1px solid #243041;
+  color: var(--text);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
 #topbar button {
   background: rgba(91, 156, 255, 0.18);
   border: 1px solid rgba(255,255,255,0.12);

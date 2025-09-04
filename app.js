@@ -1,5 +1,6 @@
 const STORAGE_KEY = 'gemini-graph-chat-v1';
 const KEY_STORAGE = 'gemini-api-key';
+const MODEL_STORAGE = 'gemini-model';
 
 /** @typedef {{ id: string, x: number, y: number, w?: number, h?: number, messages: Array<{role:'user'|'model', content:string}>, parentId?: string }} GraphNode */
 /** @typedef {{ id: string, sourceId: string, targetId: string }} GraphEdge */
@@ -32,9 +33,17 @@ edgesSvg.style.transformOrigin = '0 0';
 canvas.style.transformOrigin = '0 0';
 
 const apiKeyInput = document.getElementById('apiKeyInput');
+const modelSelect = document.getElementById('modelSelect');
 const saveKeyBtn = document.getElementById('saveKeyBtn');
 const clearKeyBtn = document.getElementById('clearKeyBtn');
 apiKeyInput.value = localStorage.getItem(KEY_STORAGE) || '';
+if (modelSelect) {
+  const savedModel = localStorage.getItem(MODEL_STORAGE) || 'gemini-2.5-flash';
+  modelSelect.value = savedModel;
+  modelSelect.addEventListener('change', () => {
+    localStorage.setItem(MODEL_STORAGE, modelSelect.value);
+  });
+}
 saveKeyBtn.addEventListener('click', () => {
   localStorage.setItem(KEY_STORAGE, apiKeyInput.value.trim());
 });
@@ -292,8 +301,8 @@ async function askGemini(node) {
     .flatMap(n => n.messages);
 
   // Use fetch to Google Generative Language API (client-side; key is exposed)
-  // Model: gemini-2.0-flash
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
+  const selectedModel = (modelSelect && modelSelect.value) || localStorage.getItem(MODEL_STORAGE) || 'gemini-2.5-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(key)}`;
 
   const contents = [];
   if (messages.length > MAX_CONTEXT_MESSAGES) {
@@ -493,7 +502,8 @@ function applyViewportTransform() {
 }
 
 async function summarizeMessages(msgs, key) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`;
+  const selectedModel = (modelSelect && modelSelect.value) || localStorage.getItem(MODEL_STORAGE) || 'gemini-2.5-flash';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(key)}`;
   const transcript = msgs.map(m => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.content}`).join('\n');
   const body = {
     contents: [
