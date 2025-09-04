@@ -18,6 +18,7 @@ const zoomInBtn = document.getElementById('zoomInBtn');
 const zoomOutBtn = document.getElementById('zoomOutBtn');
 const zoomFabIn = document.getElementById('zoomFabIn');
 const zoomFabOut = document.getElementById('zoomFabOut');
+const hamburgerBtn = document.getElementById('hamburgerBtn');
 // header shrink removed
 let mergeMode = false;
 let zoom = 1;
@@ -77,7 +78,9 @@ function load() {
 function createNode({ x, y, parentId }) {
   const id = uid();
   /** @type {GraphNode} */
-  const node = { id, x, y, w: 320, h: 160, parentId, messages: [] };
+  const viewportWidth = window.innerWidth || 1024;
+  const defaultWidth = viewportWidth <= 700 ? Math.min(Math.floor(viewportWidth * 0.92), 340) : 320;
+  const node = { id, x, y, w: defaultWidth, h: 160, parentId, messages: [] };
   graph.nodes[id] = node;
   if (!graph.rootId) graph.rootId = id;
   if (parentId) {
@@ -352,6 +355,8 @@ function init() {
       renderNode(graph.nodes[id]);
     }
     redrawEdges();
+    // Center the first node if it exists
+    centerFirstNode();
   }
   if (mergeModeBtn) mergeModeBtn.addEventListener('click', () => {
     mergeMode = !mergeMode;
@@ -378,7 +383,13 @@ function init() {
 
   updateEmptyState();
 
-  // no header toggle
+  // Mobile menu toggle
+  if (hamburgerBtn) {
+    hamburgerBtn.addEventListener('click', () => {
+      const isOpen = document.body.classList.toggle('menu-open');
+      hamburgerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+  }
 }
 
 function mergeNodes(fromId, toId) {
@@ -458,6 +469,31 @@ function updateEmptyState() {
   centerAddBtn.style.display = hasNodes ? 'none' : 'block';
 }
 
+function centerFirstNode() {
+  const nodeIds = Object.keys(graph.nodes);
+  if (nodeIds.length === 0) return;
+  
+  const firstNode = graph.nodes[nodeIds[0]];
+  if (!firstNode) return;
+  
+  // Center the first node in the viewport
+  const canvasRect = canvasWrapper.getBoundingClientRect();
+  const centerX = (canvasRect.width / 2) / zoom - offsetX;
+  const centerY = (canvasRect.height / 2) / zoom - offsetY;
+  
+  firstNode.x = centerX - (firstNode.w || 320) / 2;
+  firstNode.y = centerY - (firstNode.h || 160) / 2;
+  
+  // Update the node position
+  const nodeEl = document.querySelector(`[data-id="${firstNode.id}"]`);
+  if (nodeEl) {
+    nodeEl.style.transform = `translate(${firstNode.x}px, ${firstNode.y}px)`;
+  }
+  
+  redrawEdges();
+  save();
+}
+
 function updateCanvasBounds() {
   // Compute bounds from nodes
   const ids = Object.keys(graph.nodes);
@@ -499,6 +535,8 @@ function applyViewportTransform() {
   const scale = ` scale(${zoom})`;
   canvas.style.transform = translate + scale;
   edgesSvg.style.transform = translate + scale;
+  // Ensure wrapper scroll remains usable on small screens
+  canvasWrapper.style.touchAction = 'pan-x pan-y';
 }
 
 async function summarizeMessages(msgs, key) {
